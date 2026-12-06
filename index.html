@@ -491,14 +491,18 @@ body.mobile .ac-desc{font-size:10.5px;margin-bottom:3px;line-height:1.3}
 body.mobile .ac-req{font-size:10.5px}
 body.mobile .arena-links{margin-bottom:6px;gap:8px}
 body.mobile .arena-links button,body.mobile #close-arena{padding:4px 12px;font-size:12px}
-body.mobile .result-card{padding:10px 14px;max-height:calc(100dvh - 16px)}
-body.mobile .res-title{font-size:16px}
-body.mobile .res-sub{font-size:11.5px;margin:2px 0 6px}
-body.mobile #result-hand{gap:5px;margin-bottom:8px}
-body.mobile .mini-card{width:19px;height:40px}
-body.mobile .res-breakdown{font-size:11px;gap:5px;margin-bottom:8px}
-body.mobile #result-scores{gap:4px;margin-bottom:8px}
-body.mobile .score-row{padding:4px 10px;font-size:12.5px}
+body.mobile .result-card{padding:8px 12px;max-height:calc(100dvh - 14px)}
+body.mobile .res-title{font-size:15px}
+body.mobile .res-sub{font-size:11px;margin:1px 0 4px}
+body.mobile #result-hand{gap:4px;margin-bottom:5px}
+body.mobile .res-group{padding:2px 4px}
+body.mobile .res-tag{font-size:9.5px;margin-bottom:1px}
+body.mobile .mini-card{width:17px;height:36px}
+body.mobile .res-breakdown{font-size:10.5px;gap:4px;margin-bottom:5px}
+body.mobile .res-breakdown span{padding:2px 6px}
+body.mobile #result-scores{gap:3px;margin-bottom:6px}
+body.mobile .score-row{padding:3px 10px;font-size:12px}
+body.mobile #result-btns button{padding:5px 14px;font-size:13px}
 
 /* 超矮视口（如带地址栏的手机横屏 <= 365px 高）进一步压缩垂直高度 */
 body.mobile.short .table{bottom:calc(96px + var(--safe-b))}
@@ -2181,10 +2185,10 @@ function initAudio() {
     if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
       audioCtx.resume().catch(() => {});
     }
-    return;
+    return audioCtx;
   }
   const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
-  if (!AC) return;
+  if (!AC) return null;
   try {
     audioCtx = new AC();
     if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
@@ -2193,6 +2197,11 @@ function initAudio() {
   } catch {
     audioCtx = null;
   }
+  return audioCtx;
+}
+
+function getAudioContext() {
+  return initAudio();
 }
 
 function setMuted(v) {
@@ -2290,7 +2299,7 @@ const sfx = {
 
 
 /* ===== voice.mjs ===== */
-// 宜昌花牌 · 柔和中文人声（晓晓神经网络女声，离线 MP3 data URI）
+// 宜昌花牌 · 真人宜昌话语音（Web Audio 内存解码主力 + Blob URL 兜底，全平台安卓/鸿蒙/iOS 兼容）
 
 
 const VOICE = {
@@ -2330,29 +2339,89 @@ const VOICE = {
   "c_24": "data:audio/mp4;base64,AAAAHGZ0eXBNNEEgAAAAAE00QSBtcDQyaXNvbQAAA4ptb292AAAAbG12aGQAAAAA5znKAOc5ygAAAF3AAABIAAABAAABAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACHHRyYWsAAABcdGtoZAAAAAfnOcoA5znKAAAAAAEAAAAAAABIAAAAAAAAAAAAAAAAAAEAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAbhtZGlhAAAAIG1kaGQAAAAA5znKAOc5ygAAAF3AAABIAAAAAAAAAAAiaGRscgAAAAAAAAAAc291bgAAAAAAAAAAAAAAAAAAAAABbm1pbmYAAAAQc21oZAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAABMnN0YmwAAAB2c3RzZAAAAAAAAAABAAAAZm1wNGEAAAAAAAAAAQAAAAAAAAAAAAIAEAAAAABdwAAAAAAAM2VzZHMAAAAAA4CAgCIAAAAEgICAFEAUABgAAAA1wAAAfQAFgICAAhMIBoCAgAECAAAAD3NidGQAAAAASTE2AAAAGHN0dHMAAAAAAAAAAQAAABIAAAQAAAAAKHN0c2MAAAAAAAAAAgAAAAEAAAAMAAAAAQAAAAIAAAAGAAAAAQAAAFxzdHN6AAAAAAAAAAAAAAASAAAABAAAAPsAAAEDAAAA/wAAALYAAACgAAAAowAAAMgAAAD2AAAAzwAAAM0AAADNAAAApgAAAMEAAAC+AAAAiwAAAKwAAACYAAAAGHN0Y28AAAAAAAAAAgAAEAAAABkhAAAA+nVkdGEAAADybWV0YQAAAAAAAAAiaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAAxGlsc3QAAAC8LS0tLQAAABxtZWFuAAAAAGNvbS5hcHBsZS5pVHVuZXMAAAAUbmFtZQAAAABpVHVuU01QQgAAAIRkYXRhAAAAAQAAAAAgMDAwMDAwMDAgMDAwMDA4NDAgMDAwMDAwMDAgMDAwMDAwMDAwMDAwM0ZDMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDAwMDAwMAAADFJmcmVlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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"
 };
 
-let sharedAudio = null;
+const decodedCache = {};
+const blobUrlCache = {};
+let activeSource = null;
+let fallbackAudio = null;
 let audioUnlocked = false;
 let currentVoicePromise = Promise.resolve();
 let activeDone = null;
 
-function ensureAudio() {
-  if (!sharedAudio && typeof Audio !== "undefined") {
-    sharedAudio = new Audio();
-    sharedAudio.preload = "auto";
-    sharedAudio.playsInline = true;
-  }
-  return sharedAudio;
+function dataUriToBytes(dataUri) {
+  const comma = dataUri.indexOf(",");
+  if (comma < 0) return null;
+  const header = dataUri.slice(0, comma);
+  const mimeMatch = header.match(/data:([^;]+)/);
+  const mime = mimeMatch ? mimeMatch[1] : "audio/mp4";
+  const bin = atob(dataUri.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { bytes, mime };
 }
 
-// 在用户首次真实点击/触摸同步栈内调用，彻底解锁 iOS Safari / 微信 WebView 的音频通道
-function unlockVoice() {
-  if (audioUnlocked) return;
-  const a = ensureAudio();
-  if (!a) return;
-  audioUnlocked = true;
+// 兼容回调式（老安卓 WebView）与 Promise 式 decodeAudioData
+function decodeAudioCompat(ctx, arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    try {
+      const ret = ctx.decodeAudioData(arrayBuffer, resolve, reject);
+      if (ret && typeof ret.then === "function") {
+        ret.then(resolve, reject);
+      }
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function getBlobUrl(key) {
+  if (blobUrlCache[key]) return blobUrlCache[key];
+  const src = VOICE[key];
+  if (!src || typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
+    return src || null;
+  }
   try {
+    const parsed = dataUriToBytes(src);
+    if (!parsed) return src;
+    const blob = new Blob([parsed.bytes], { type: parsed.mime });
+    blobUrlCache[key] = URL.createObjectURL(blob);
+    return blobUrlCache[key];
+  } catch {
+    return src;
+  }
+}
+
+function ensureFallbackAudio() {
+  if (!fallbackAudio && typeof Audio !== "undefined") {
+    fallbackAudio = new Audio();
+    fallbackAudio.preload = "auto";
+    fallbackAudio.playsInline = true;
+  }
+  return fallbackAudio;
+}
+
+function stopCurrentVoice() {
+  if (activeDone) activeDone();
+  if (activeSource) {
+    try { activeSource.onended = null; activeSource.stop(); } catch {}
+    activeSource = null;
+  }
+  if (fallbackAudio) {
+    try { fallbackAudio.pause(); fallbackAudio.currentTime = 0; } catch {}
+  }
+}
+
+// 用户首次触摸/点击时解锁 Web Audio 与兜底 <audio>
+function unlockVoice() {
+  getAudioContext();
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  const a = ensureFallbackAudio();
+  if (!a) return;
+  try {
+    const url = getBlobUrl("a_chi");
+    if (!url) return;
     a.muted = true;
-    a.src = VOICE.a_chi;
+    a.src = url;
     const p = a.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
@@ -2361,53 +2430,123 @@ function unlockVoice() {
         a.muted = false;
       }).catch(() => {
         a.muted = false;
+        audioUnlocked = false; // 解锁失败允许下次点击重试
       });
     } else {
       a.muted = false;
     }
   } catch {
     a.muted = false;
+    audioUnlocked = false;
   }
+}
+
+function playWithFallbackAudio(key) {
+  const a = ensureFallbackAudio();
+  const url = getBlobUrl(key);
+  if (!a || !url) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      if (activeDone === done) activeDone = null;
+      clearTimeout(guard);
+      a.removeEventListener("ended", done);
+      a.removeEventListener("error", done);
+      resolve();
+    };
+    activeDone = done;
+    const guard = setTimeout(done, 2200);
+    try {
+      a.muted = false;
+      a.volume = 0.92;
+      a.src = url;
+      a.currentTime = 0;
+      a.addEventListener("ended", done, { once: true });
+      a.addEventListener("error", done, { once: true });
+      const p = a.play();
+      if (p && typeof p.catch === "function") p.catch(done);
+    } catch {
+      done();
+    }
+  });
 }
 
 function playVoice(key) {
   if (isMuted()) return Promise.resolve();
   const src = VOICE[key];
-  const a = ensureAudio();
-  if (!src || !a) return Promise.resolve();
-  try {
-    // 若上一句还在等待，立即结束其 Promise，避免阻塞
-    if (activeDone) activeDone();
-    a.pause();
-    a.muted = false;
-    a.volume = 0.9;
-    a.src = src;
-    a.currentTime = 0;
+  if (!src) return Promise.resolve();
 
-    currentVoicePromise = new Promise((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        if (activeDone === done) activeDone = null;
-        clearTimeout(guard);
-        a.removeEventListener("ended", done);
-        a.removeEventListener("error", done);
-        resolve();
-      };
-      activeDone = done;
-      const guard = setTimeout(done, 2200);
-      a.addEventListener("ended", done, { once: true });
-      a.addEventListener("error", done, { once: true });
-      const p = a.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(done);
-      }
-    });
+  stopCurrentVoice();
+
+  const ctx = getAudioContext();
+  if (!ctx || typeof atob === "undefined") {
+    currentVoicePromise = playWithFallbackAudio(key);
     return currentVoicePromise;
-  } catch {
-    return Promise.resolve();
   }
+
+  currentVoicePromise = new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      if (activeDone === done) activeDone = null;
+      clearTimeout(guard);
+      resolve();
+    };
+    activeDone = done;
+    const guard = setTimeout(done, 2400);
+
+    const playBuffer = (audioBuf) => {
+      if (settled) return;
+      try {
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().catch(() => {});
+        }
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = audioBuf;
+        gain.gain.value = 0.95;
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        activeSource = source;
+        source.onended = () => {
+          if (activeSource === source) activeSource = null;
+          done();
+        };
+        source.start(0);
+      } catch {
+        // Web Audio 播放异常时降级到 Blob URL
+        playWithFallbackAudio(key).then(done);
+      }
+    };
+
+    if (decodedCache[key]) {
+      playBuffer(decodedCache[key]);
+      return;
+    }
+
+    try {
+      const parsed = dataUriToBytes(src);
+      if (!parsed) {
+        playWithFallbackAudio(key).then(done);
+        return;
+      }
+      decodeAudioCompat(ctx, parsed.bytes.buffer.slice(0))
+        .then((audioBuf) => {
+          decodedCache[key] = audioBuf;
+          playBuffer(audioBuf);
+        })
+        .catch(() => {
+          playWithFallbackAudio(key).then(done);
+        });
+    } catch {
+      playWithFallbackAudio(key).then(done);
+    }
+  });
+
+  return currentVoicePromise;
 }
 
 function waitVoiceDone() {
@@ -3067,7 +3206,7 @@ function renderSeats() {
     if (p === 0 && helperOn) {
       const est = estimateCurrentHu(game.hands[0], game.melds[0]);
       const okCls = est.total >= YICHANG_CONFIG.minHu ? " ready" : "";
-      huHtml = `<div class="seat-hu${okCls}">已攒 <b>${est.total}</b>/${YICHANG_CONFIG.minHu}胡 · 精${est.jingHu}胡</div>`;
+      huHtml = `<div class="seat-hu${okCls}"><b>${est.total}</b>/${YICHANG_CONFIG.minHu}胡 · 精${est.jingHu}</div>`;
     }
     el.classList.toggle("active", isTurn);
     el.innerHTML = `
